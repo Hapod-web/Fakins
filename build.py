@@ -37,6 +37,8 @@ LTE_SOURCES += [
     "https://gitverse.ru/api/repos/bikinitw22/apelsintel/raw/branch/main/alive_bs.txt",
 ]
 WIFI_SOURCES = [
+    f"{RAW}/Remiuc0ff/vpn-hiddifycode/refs/heads/main/allhiddifyvpn",
+    f"{RAW}/Remiuc0ff/vpn-hiddifycode/refs/heads/main/sigridforum",
     f"{LSO}/WIFI.txt",
     f"{LSO}/ALL.txt",
     f"{APEX}/AI/alive_AI.txt",
@@ -143,7 +145,16 @@ def parse_links(text):
     return [l.strip() for l in text.splitlines() if l.strip().startswith(SCHEMES)]
 
 
-def fetch_links(url, timeout=25):
+def _net_err(e):
+    """Таймаут, обрыв, сбой SSL, нет DNS: другое «приложение» в User-Agent не поможет, перебирать их незачем."""
+    import socket, ssl, urllib.error
+    if isinstance(e, urllib.error.HTTPError):
+        return False
+    r = getattr(e, "reason", e)
+    return isinstance(r, (socket.timeout, TimeoutError, ssl.SSLError, ConnectionError, socket.gaierror))
+
+
+def fetch_links(url, timeout=15):
     """Подписки панелей (в т.ч. с привязкой к устройству) отдают серверы только «своим» приложениям:
     пробуем несколько User-Agent и шлём заголовки устройства."""
     import hashlib
@@ -159,6 +170,8 @@ def fetch_links(url, timeout=25):
                 return got
         except Exception as e:
             last = e
+            if _net_err(e):
+                break
     if last:
         raise last
     return []
@@ -849,7 +862,7 @@ def main(bot=False):
                 pool_st = [x for x in pool if x[0]["link"] in tts][:20]
     except Exception as e:
         print(f"проверка TikTok пропущена: {e}", file=sys.stderr)
-    pool = pool[:30]  # меньше узлов = легче файл и быстрее обновление подписки
+    pool = pool[:40]  # меньше узлов = легче файл и быстрее обновление подписки
     jall = json_configs(pool, None, only_auto=True)
     jprem = json_configs(pool, None, only_auto=True, title="💎 Автовыбор Premium",
                          desc=f"Лучший из {len(pool)} · полный доступ 💸")
@@ -861,7 +874,7 @@ def main(bot=False):
     jst = json_configs(pool_st or pool, None, only_auto=True, title="🎮 Стабильный · игры · TikTok",
                        desc="Редко переключается, соединение не рвётся 💸", stable=True)
     # отдельные серверы (минимум 12) — чтобы можно было выбрать вручную, а не только «Автовыбор»
-    jsing = json_configs(pool[:20], None)[1:]
+    jsing = json_configs(pool[:30], None)[1:]
     for fn, data in (("lte.json", jl), ("wifi.json", jw), ("sub.json", jall + jst + jai + jprem + jl[:1] + jw[:1] + jsing), ("free.json", jfree), ("phone.json", jst + jall)):
         text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
         try:
