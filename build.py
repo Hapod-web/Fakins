@@ -217,6 +217,15 @@ def insecure(link):
     return q.get("insecure") == "1" or q.get("allowInsecure") == "1"
 
 
+def plain_vless(link):
+    """VLESS без TLS/Reality и без шифрования: новое ядро xray такие серверы не запускает («данные ушли бы открытым текстом»)
+    и из-за ОДНОГО такого сервера в «Автовыборе» не стартует весь конфиг. Выбрасываем их заранее."""
+    if not link.startswith("vless://"):
+        return False
+    q = query(link)
+    return q.get("security", "none") not in ("tls", "reality") and q.get("encryption", "none") in ("", "none")
+
+
 def dedupe_key(link):
     if link.startswith("vmess://"):
         return link
@@ -597,6 +606,8 @@ def label(picked, lte):
 def to_outbound(link, tag):
     """URI -> xray outbound. Поддерживает vless / trojan / ss; остальное -> None."""
     try:
+        if plain_vless(link):
+            return None
         u = urlsplit(link)
         q = dict(parse_qsl(u.query))
         scheme = u.scheme
@@ -723,7 +734,7 @@ def collect(sources, label_):
             print(f"[{label_}] пропущен {mask(s)}: {type(e).__name__}", file=sys.stderr)
     seen, uniq = set(), []
     for l in links:
-        if insecure(l) or l.split("://", 1)[0] in UDP_SCHEMES:
+        if insecure(l) or plain_vless(l) or l.split("://", 1)[0] in UDP_SCHEMES:
             continue
         k = dedupe_key(l)
         if k not in seen:
