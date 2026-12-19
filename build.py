@@ -52,7 +52,7 @@ WIFI_SOURCES = [
 
 SCHEMES = ("vless://", "vmess://", "trojan://", "ss://", "hysteria2://", "hy2://", "tuic://")
 UDP_SCHEMES = ("hysteria2", "hy2", "tuic")
-N_LTE, N_WIFI = 40, 20   # LTE больше: именно там у публичных серверов хуже всего. Временно много, чтобы хоть часть работала
+N_LTE, N_WIFI = 50, 40   # LTE больше: именно там у публичных серверов хуже всего. Временно много, чтобы хоть часть работала
 N_PER_LIST = N_LTE
 MIN_OK = 5               # если после проверки живых меньше — старые файлы не трогаем
 MAX_PER_COUNTRY = 8
@@ -873,7 +873,7 @@ def main(bot=False):
                 pool_st = [x for x in pool if x[0]["link"] in tts][:20]
     except Exception as e:
         print(f"проверка TikTok пропущена: {e}", file=sys.stderr)
-    pool = pool[:40]  # меньше узлов = легче файл и быстрее обновление подписки
+    pool = pool[:50]  # платная и безлимитная подписки получают 50 лучших серверов, открытая — только 8 (jfree); меньше узлов = легче файл
     jall = json_configs(pool, None, only_auto=True)
     jprem = json_configs(pool, None, only_auto=True, title="💎 Автовыбор Premium",
                          desc=f"Лучший из {len(pool)} · полный доступ 💸")
@@ -893,9 +893,13 @@ def main(bot=False):
         except Exception as e:
             pushed = False
             print(f"{fn}: в Worker не отправлен ({type(e).__name__})", file=sys.stderr)
-        if pushed and fn in ("sub.json", "phone.json"):
+        if fn in ("sub.json", "phone.json"):
+            # премиум-набор хранится ТОЛЬКО в закрытом хранилище Worker и НИКОГДА не попадает в публичный репозиторий,
+            # даже если Worker сейчас не ответил (раньше в этом случае файл писался в репозиторий, и им мог пользоваться любой)
             if os.path.exists(fn):
-                os.remove(fn)   # премиум-набор хранится только в закрытом хранилище Worker, не в публичном репозитории
+                os.remove(fn)
+            if not pushed:
+                print(f"{fn}: Worker не принял, прежняя версия остаётся (в публичный репозиторий не пишу)", file=sys.stderr)
             continue
         with open(fn, "w", encoding="utf-8") as f:
             f.write(text)
