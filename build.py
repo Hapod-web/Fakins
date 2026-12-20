@@ -597,7 +597,7 @@ def label(picked, lte):
         elif r in fast_pool:
             desc = f"{net} · самый быстрый {MARK_FAST}"
         else:
-            desc = (f"LTE · белые списки {MARK_WL}" if r["score"] >= 3 else f"LTE · обычный {MARK_STD}") if lte \
+            desc = (f"LTE · стабильный {MARK_WL}" if r["score"] >= 3 else f"LTE · обычный {MARK_STD}") if lte \
                 else f"Wi-Fi · обычный {MARK_STD}"
         out.append((r, nm, desc))
     return out
