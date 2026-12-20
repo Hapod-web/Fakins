@@ -13,6 +13,7 @@
 Проверка идёт с серверов GitHub, не из России: мёртвые серверы она отсекает,
 но не гарантирует прохождение белого списка вашего оператора.
 """
+import os
 import base64, io, json, os, re, socket, stat, subprocess, sys, tempfile, time, urllib.request, zipfile
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -398,7 +399,7 @@ def geoip(hosts):
                 return h, socket.gethostbyname(h)
             except Exception:
                 return h, None
-        with ThreadPoolExecutor(32) as ex:
+        with ThreadPoolExecutor(8 if os.environ.get("GZ_BOT") else 32) as ex:
             for h, ip in ex.map(resolve, hosts):
                 if ip:
                     ips[h] = ip
@@ -741,7 +742,7 @@ def collect(sources, label_):
             seen.add(k)
             uniq.append(l)
     if CHECK and uniq:
-        with ThreadPoolExecutor(96) as ex:
+        with ThreadPoolExecutor(24 if os.environ.get("GZ_BOT") else 96) as ex:   # на телефоне бота — мягче, чтобы не забивать домашнюю сеть
             ok = list(ex.map(alive, uniq))
         uniq = [l for l, a in zip(uniq, ok) if a]
         uniq.sort(key=lambda l: RTT.get(l, 9999))
